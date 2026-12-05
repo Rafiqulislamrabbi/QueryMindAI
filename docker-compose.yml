@@ -1,0 +1,16 @@
+services:
+  querymind:
+    build: .
+    image: querymind-ai
+    env_file: .env                      # DATABASE_URL, GCP_PROJECT, BQ_DATASET, ...
+    environment:
+      PORT: ${PORT:-8080}
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/adc.json
+    volumes:
+      # Google Application Default Credentials (from `gcloud auth application-default login`), read-only, never baked into the image
+      - ${GOOGLE_ADC_FILE:-~/.config/gcloud/application_default_credentials.json}:/secrets/adc.json:ro
+    user: "${UID:-1000}:${GID:-1000}"
+    # Host networking so the container can reach PostgreSQL on the host's localhost:5433.
+    # (With a Postgres reachable over the network, remove this and publish `ports: ["8080:8080"]` instead.)
+    network_mode: host
+    restart: unless-stopped
